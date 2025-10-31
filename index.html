@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zama - Confidential AI Symptom Checker</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Root Variables (Yellow/Off-White/Black Theme) --- */
+        :root {
+            --background-color: #FFD700; /* Main background: Yellow */
+            --surface-color: #FFFDF5;    /* Cards: Warm Off-White */
+            --primary-color: #000000;    /* Primary accent: Black */
+            --text-color: #000000;       /* Main text: Black */
+            --text-secondary: #555555;   /* Secondary text: Dark Grey */
+            --border-color: #e0e0e0;     /* Light border for cards */
+            --success-color: #28a745;
+            --warning-color: #fd7e14;
+            --error-color: #dc3545;
+            --log-bg: #F8F8F8;           /* Log BG: Very Light Neutral Gray */
+        }
+
+        /* --- Animation Keyframes --- */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulseButton {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.03);
+            }
+        }
+
+        /* --- General Styles --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2.5rem;
+            background-color: var(--surface-color); /* Uses new off-white */
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2rem;
+            color: var(--text-color);
+            font-weight: 700;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            line-height: 1.6;
+        }
+        
+        /* --- Comparison Section --- */
+        .comparison-section {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 2.5rem;
+            animation: fadeInUp 0.5s ease-out 0.2s;
+            animation-fill-mode: forwards; /* Keep it visible */
+            opacity: 0;
+        }
+        .comparison-column {
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .comparison-column.traditional {
+            background-color: #fdebee;
+            border-color: var(--error-color);
+        }
+        .comparison-column.zama {
+            background-color: #e6f7ec;
+            border-color: var(--success-color);
+        }
+        .comparison-column h3 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+        }
+        .comparison-column.traditional h3 { color: var(--error-color); }
+        .comparison-column.zama h3 { color: var(--success-color); }
+        .comparison-column h3 span {
+            font-size: 2rem;
+            margin-right: 0.75rem;
+        }
+        .comparison-column ul {
+            padding-left: 1.25rem;
+            margin: 0;
+            color: var(--text-secondary);
+        }
+        .comparison-column li {
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+        }
+        .comparison-column li::marker {
+            font-weight: 600;
+        }
+        
+        main {
+            display: flex;
+            gap: 2rem;
+        }
+        
+        .form-section {
+            flex: 1;
+        }
+        
+        .simulation-section {
+            flex: 1;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            color: var(--text-color);
+            margin-top: 0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+        
+        .disclaimer-box {
+            background-color: #fffbeb;
+            border: 1px solid #ffe58f;
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.9rem;
+            color: #664d03;
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            animation: fadeInUp 0.5s ease-out 0.4s forwards;
+        }
+        
+        .disclaimer-box strong {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: #664d03;
+        }
+
+        /* --- Form Elements --- */
+        .form-group {
+            margin-bottom: 1.25rem;
+            opacity: 0;
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        
+        .form-section .form-group:nth-of-type(1) { animation-delay: 0.5s; }
+        .form-section .form-group:nth-of-type(2) { animation-delay: 0.6s; }
+        .form-section .form-group:nth-of-type(3) { animation-delay: 0.7s; }
+        .form-section .form-group:nth-of-type(4) { animation-delay: 0.8s; }
+        .form-section .form-group:nth-of-type(5) { animation-delay: 0.9s; }
+        .form-section .form-group:nth-of-type(6) { animation-delay: 1.0s; }
+        .form-section .form-group:nth-of-type(7) { animation-delay: 1.1s; }
+
+        
+        .form-group.inline {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        
+        .form-group.inline > div {
+            flex: 1;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            /* THIS IS THE FIX for the dropdown arrow text overlap */
+            padding-right: 2.5rem; 
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box; 
+            background-color: var(--log-bg); 
+            color: var(--text-color);
+            -webkit-appearance: none; /* Hides default arrow */
+            appearance: none;
+            /* THIS IS THE CUSTOM ARROW */
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20d%3D%22M5%208l5%205%205-5H5z%22%20fill%3D%22%23555555%22/%3E%3C/svg%3E');
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.25em;
+        }
+        
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- Button Group --- */
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .submit-btn {
+            flex: 1; /* Make buttons equal width */
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .secure-btn {
+            background-color: var(--primary-color); /* Black */
+            color: var(--background-color); /* Yellow Text */
+            animation: pulseButton 2s infinite ease-in-out;
+        }
+        .secure-btn:hover {
+            background-color: #333;
+            animation-play-state: paused;
+        }
+
+        .traditional-btn {
+            background-color: var(--error-color);
+            color: white;
+        }
+        .traditional-btn:hover {
+            background-color: #c82333;
+        }
+        
+        .submit-btn:disabled {
+            background-color: #aaa;
+            color: #eee;
+            cursor: not-allowed;
+            animation: none;
+        }
+
+        /* --- Simulation Log ("Developer's View") --- */
+        #simulationLog {
+            height: 560px;
+            background-color: var(--log-bg); 
+            color: var(--text-secondary); 
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-y: auto;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .log-entry {
+            margin-bottom: 0.5rem;
+            word-break: break-all;
+            display: flex;
+            align-items: flex-start;
+            animation: fadeInUp 0.4s ease-out;
+        }
+        
+        .log-icon {
+            margin-right: 0.75rem;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+        
+        .log-entry.init { color: #005cc5; } 
+        .log-entry.encrypt { color: #d73a49; } 
+        .log-entry.server { color: #333; } 
+        .log-entry.decrypt { color: #d73a49; } 
+        .log-entry.success { color: var(--success-color); } 
+        .log-entry.error { color: var(--error-color); } /* For explicit errors */
+        .log-entry.danger { color: var(--error-color); font-weight: 600; } /* For privacy risk logs */
+        
+        /* --- Mock Code Snippet Styles (Light Theme) --- */
+        .log-entry pre {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            background-color: #ffffff; 
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin: 0.5rem 0 0 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #ddd; 
+        }
+        .syntax-comment { color: #6a737d; }
+        .syntax-keyword { color: #d73a49; }
+        .syntax-function { color: #6f42c1; }
+        .syntax-variable { color: #005cc5; }
+        .syntax-string { color: #032f62; }
+        .syntax-number { color: #005cc5; }
+        .syntax-json-key { color: #d73a49; }
+        .syntax-json-string { color: #032f62; }
+
+
+        /* --- Results Card --- */
+        #resultsCard {
+            display: none;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        #resultsCard.show {
+            display: block;
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        #resultsCard.low {
+            background-color: #e6f7ec;
+            border: 1px solid var(--success-color);
+        }
+        #resultsCard.medium {
+            background-color: #fffbeb;
+            border: 1px solid var(--warning-color);
+        }
+        #resultsCard.high {
+            background-color: #fdebee;
+            border: 1px solid var(--error-color);
+        }
+        
+        #resultsCard h3 {
+            margin-top: 0;
+            font-size: 1.25rem;
+        }
+        #resultsCard.low h3 { color: var(--success-color); }
+        #resultsCard.medium h3 { color: var(--warning-color); }
+        #resultsCard.high h3 { color: var(--error-color); }
+        
+        #resultsCard p {
+            font-size: 1rem;
+            margin: 0.5rem 0 0 0;
+            color: var(--text-secondary);
+        }
+
+        /* --- Loading Spinner --- */
+        .loader {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--background-color); /* Yellow spinner on black button */
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        
+        /* Loader for red button */
+        .traditional-btn .loader {
+            border: 2px solid white;
+            border-bottom-color: transparent;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* --- MOBILE OPTIMIZATION RULES --- */
+        @media (max-width: 850px) {
+            main, .comparison-section {
+                flex-direction: column;
+            }
+            .container {
+                padding: 1.5rem;
+            }
+            header h1 {
+                font-size: 1.5rem;
+            }
+            header p {
+                font-size: 1rem;
+            }
+            h2 {
+                font-size: 1.25rem;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+            .container {
+                padding: 1rem;
+            }
+            /* Stack buttons and inline forms on small screens */
+            .form-group.inline, .button-group {
+                flex-direction: column;
+            }
+            #simulationLog {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Zama Confidential AI Symptom Checker</h1>
+            <p>Get a private AI risk assessment based on your lifestyle and symptoms.
+            <br>Powered by <strong>Zama Concrete ML</strong> (Fully Homomorphic Encryption).
+            </p>
+        </header>
+
+        <section class="comparison-section">
+            <div class="comparison-column traditional">
+                <h3><span>🔓</span>Traditional AI Website</h3>
+                <ul>
+                    <li>You send your answers in **plaintext** (readable).</li>
+                    <li>The server **sees and saves** all your private symptoms.</li>
+                    <li>Your data is processed in the open on the server.</li>
+                    <li>A server breach or
+                         bad employee **leaks your private health data**.</li>
+                </ul>
+            </div>
+            <div class="comparison-column zama">
+                <h3><span>🔒</span>Zama FHE Website (This Demo)</h3>
+                <ul>
+                    <li>Your browser **encrypts** your answers *before* sending.</li>
+                    <li>The server **only sees encrypted "garbage"**.</li>
+                    <li>The AI model runs directly on the **encrypted data**.</li>
+                    <li>Only you can decrypt your result. **Your privacy is guaranteed.**</li>
+                </ul>
+            </div>
+        </section>
+
+        <main>
+            <div class="form-section">
+                <h2>Your Private Information</h2>
+                
+                <div class="disclaimer-box">
+                    <strong>Medical Disclaimer:</strong> This is a technology demo, not real medical advice. The risk assessment is for illustrative purposes only.
+                </div>
+
+                <form id="healthForm">
+                    <div class="form-group inline">
+                        <div>
+                            <label for="age">Age Range</label>
+                            <select id="age">
+                                <option value="18-29">18-29</option>
+                                <option value="30-39">30-39</option>
+                                <option value="40-49">40-49</option>
+                                <option value="50-59">50-59</option>
+                                <option value="60+">60+</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="smoker">Do you smoke?</label>
+                            <select id="smoker">
+                                <option value="no">No</option>
+                                <option value="yes">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="diet">How is your daily diet?</label>
+                        <select id="diet">
+                            <option value="balanced">Balanced (fruits, veg, etc.)</option>
+                            <option value="high_processed">High in processed foods</option>
+                            <option value="low_carb">Low-Carb / Keto</option>
+                            <option value="vegetarian">Vegetarian / Vegan</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alcohol">How often do you drink alcohol?</label>
+                        <select id="alcohol">
+                            <option value="rarely">Rarely or never</option>
+                            <option value="socially">Socially (1-3/week)</option>
+                            <option value="regularly">Regularly (4+/week)</section>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stress">Your average stress level?</label>
+                        <select id="stress">
+                            <option value="low">Low</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exercise">How often do you exercise?</label>
+                        <select id="exercise">
+                            <option value="3plus_week">3+ times a week</option>
+                            <option value="1-2_week">1-2 times a week</option>
+                            <option value="rarely">Rarely or never</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="familyHistory">Family history of heart disease?</label>
+                        <select id="familyHistory">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                            <option value="unsure">Unsure</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="breath">Do you frequently feel out of breath?</label>
+                        <select id="breath">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="chestPain">Do you experience frequent chest pain?</label>
+                        <select id="chestPain">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="submit-btn traditional-btn" id="traditionalAnalyzeButton">
+                            Analyze (Traditional Method)
+                        </button>
+                        <button type="button" class="submit-btn secure-btn" id="secureAnalyzeButton">
+                            Analyze Securely (Zama FHE)
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="resultsCard">
+                    <h3 id="resultTitle"></h3>
+                    <p id="resultDescription"></p>
+                </div>
+            </div>
+            
+            <div class="simulation-section">
+                <h2>Developer's View (Simulation)</h2>
+                
+                <div id="simulationLog">
+                    <div class="log-entry log-system">
+                        <span class="log-icon">ℹ️</span>
+                        <span>Waiting for data...</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const healthForm = document.getElementById('healthForm');
+        const traditionalAnalyzeButton = document.getElementById('traditionalAnalyzeButton');
+        const secureAnalyzeButton = document.getElementById('secureAnalyzeButton');
+        
+        const simulationLog = document.getElementById('simulationLog');
+        const resultsCard = document.getElementById('resultsCard');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultDescription = document.getElementById('resultDescription');
+
+        traditionalAnalyzeButton.addEventListener('click', handleTraditionalAnalysis);
+        secureAnalyzeButton.addEventListener('click', handleSecureAnalysis);
+
+        function getFormData() {
+            return {
+                age: document.getElementById('age').value,
+                smoker: document.getElementById('smoker').value,
+                exercise: document.getElementById('exercise').value,
+                familyHistory: document.getElementById('familyHistory').value,
+                breath: document.getElementById('breath').value,
+                chestPain: document.getElementById('chestPain').value,
+                diet: document.getElementById('diet').value,
+                alcohol: document.getElementById('alcohol').value,
+                stress: document.getElementById('stress').value,
+            };
+        }
+        
+        function formatDataForLog(formData) {
+            return JSON.stringify(formData, (key, value) => {
+                return `<span class="syntax-json-string">"${value}"</span>`;
+            }, 2).replace(/"([^"]+)": /g, '<span class="syntax-json-key">"$1"</span>: ');
+        }
+        
+        function setButtonsDisabled(disabled) {
+            traditionalAnalyzeButton.disabled = disabled;
+            secureAnalyzeButton.disabled = disabled;
+        }
+
+        // --- Traditional Analysis Simulation ---
+        async function handleTraditionalAnalysis() {
+            // 1. Reset UI
+            setButtonsDisabled(true);
+            traditionalAnalyzeButton.innerHTML = 'Analyzing... <span class="loader"></span>';
+            resultsCard.classList.remove('show');
+            resultsCard.style.display = 'none';
+            simulationLog.innerHTML = ''; 
+
+            // 2. Get Form Data
+            const formData = getFormData();
+            const plainDataString = formatDataForLog(formData);
+            
+            logMessage('init', 'Initializing (Traditional)... Preparing your sensitive data.');
+            logMessage('init', 'Plaintext Data (Client-Side):\n<pre>' + plainDataString + '</pre>', true);
+
+            // 3. Simulate Client-Side JS
+            await sleep(1500);
+            logMessage('init', '🔓 1. Client-Side (Simulated JS)');
+            const clientCode = createTraditionalClientCodeSnippet();
+            logMessage('init', clientCode, true);
+
+            // 4. Simulate Server Send
+            await sleep(1000);
+            logMessage('server', '📤 Sending **PLAINTEXT** data to server...');
+
+            // 5. Simulate Server Processing
+            await sleep(2500);
+            logMessage('danger', '🧠 2. Server-Side Computation (Simulated Python)');
+            const serverCode = createTraditionalServerCodeSnippet(plainDataString);
+            logMessage('danger', serverCode, true);
+            logMessage('danger', '⚠️ PRIVACY BREACH: Server has received and logged your plaintext data!');
+
+            // 6. Simulate Server Response
+            await sleep(1000);
+            logMessage('server', '📥 Received **PLAINTEXT** result from server.');
+            
+            // 7. Show Final, ACCURATE Result
+            const finalResult = getRiskProfile(formData);
+            
+            logMessage('success', `✅ Success! Result is: "${finalResult.risk}". But your privacy was compromised.`);
+            showResults(finalResult);
+            
+            setButtonsDisabled(false);
+            traditionalAnalyzeButton.innerHTML = 'Analyze (Traditional Method)';
+        }
+
+        // --- Secure Analysis Simulation ---
+        async function handleSecureAnalysis() {
+            // 1. Reset UI
+            setButtonsDisabled(true);
+            secureAnalyzeButton.innerHTML = 'Analyzing... <span class="loader"></span>';
+            resultsCard.classList.remove('show');
+            resultsCard.style.display = 'none';
+            simulationLog.innerHTML = ''; 
+
+            // 2. Get Form Data
+            const formData = getFormData();
+            const plainDataString = formatDataForLog(formData);
+            
+            logMessage('init', 'Initializing (Secure FHE)... Preparing your sensitive data.');
+            logMessage('init', 'Plaintext Data (Client-Side, pre-encryption):\n<pre>' + plainDataString + '</pre>', true);
+
+            // 3. Simulate Encryption
+            await sleep(1500);
+            logMessage('encrypt', '🔒 1. Client-Side Encryption (Simulated JS)');
+            const clientCode = createFHEClientCodeSnippet();
+            logMessage('encrypt', clientCode, true);
+            
+            const encryptedData = `0x[ENCRYPTED_DATA_BLOB_${Math.random().toString(36).substring(2, 11)}]`;
+            logMessage('encrypt', 'Encrypted Data (This is all the server sees):\n<pre>' + encryptedData + '</pre>', true);
+
+            // 4. Simulate Server Send
+            await sleep(1000);
+            logMessage('server', '📤 Sending **ENCRYPTED** data to Zama Concrete ML server...');
+
+            // 5. Simulate Server Processing
+            await sleep(2500);
+            logMessage('server', '🧠 2. Server-Side Computation (Simulated Python)');
+            const serverCode = createFHEServerCodeSnippet();
+            logMessage('server', serverCode, true);
+            logMessage('success', '✅ PRIVACY PRESERVED: Server ran AI model on encrypted data. It *never* saw your answers.');
+
+            // 6. Simulate Server Response
+            await sleep(1000);
+            const encryptedResult = `0x[ENCRYPTED_RESULT_BLOB_${Math.random().toString(36).substring(2, 11)}]`;
+            logMessage('server', '📥 Received **ENCRYPTED** result from server.');
+            logMessage('server', 'Encrypted Result:\n<pre>' + encryptedResult + '</pre>', true);
+            
+            // 7. Simulate Local Decryption
+            await sleep(1000);
+            logMessage('decrypt', '🔑 3. Client-Side Decryption (Simulated JS)');
+            const decryptCode = createFHEDecryptCodeSnippet();
+            logMessage('decrypt', decryptCode, true);
+            
+            // 8. Show Final, ACCURATE Result
+            const finalResult = getRiskProfile(formData);
+            
+            logMessage('success', `✅ Success! Result is: "${finalResult.risk}". Your privacy was 100% preserved.`);
+            showResults(finalResult);
+            
+            setButtonsDisabled(false);
+            secureAnalyzeButton.innerHTML = 'Analyze Securely (Zama FHE)';
+        }
+
+        // --- "Mock AI" Logic (Unchanged) ---
+        function getRiskProfile(data) {
+            let score = 0;
+            if (data.age === '30-39') score += 1;
+            else if (data.age === '40-49') score += 2;
+            else if (data.age === '50-59') score += 3;
+            else if (data.age === '60+') score += 4;
+            if (data.smoker === 'yes') score += 3;
+            if (data.exercise === 'rarely') score += 2;
+            else if (data.exercise === '1-2_week') score += 1;
+            if (data.diet === 'high_processed') score += 3;
+            if (data.alcohol === 'regularly') score += 2;
+            else if (data.alcohol === 'socially') score += 1;
+            if (data.stress === 'high') score += 3;
+            else if (data.stress === 'moderate') score += 2;
+            if (data.familyHistory === 'yes') score += 2;
+            else if (data.familyHistory === 'unsure') score += 1;
+            if (data.breath === 'yes') score += 3;
+            if (data.chestPain === 'yes') score += 5;
+            if (score <= 6) {
+                return {
+                    risk: 'low',
+                    title: 'Risk Profile: Low',
+                    description: 'This is a mock result. Based on your answers, your risk factors appear low. Your privacy was maintained.'
+                };
+            } else if (score <= 13) {
+                return {
+                    risk: 'medium',
+                    title: 'Risk Profile: Medium',
+                    description: 'This is a mock result. Based on your answers, some risk factors were noted. Your privacy was maintained.'
+                };
+            } else {
+                return {
+                    risk: 'high',
+                    title: 'Risk Profile: High',
+                    description: 'This is a mock result. Based on your answers, several risk factors were noted. Your privacy was maintained.'
+                };
+            }
+        }
+
+        // --- Utility Functions (Unchanged) ---
+
+        function logMessage(type, message, isPre = false) {
+            const entry = document.createElement('div');
+            entry.classList.add('log-entry', type);
+            let icon = 'ℹ️';
+            if (type === 'encrypt') icon = '🔒';
+            if (type === 'decrypt') icon = '🔑';
+            if (type === 'server') icon = '☁️';
+            if (type === 'success') icon = '✅';
+            if (type === 'danger') icon = '⚠️';
+            
+            const iconSpan = `<span class="log-icon">${icon}</span>`;
+            let msgSpan;
+            if (isPre) {
+                msgSpan = `<span>${message}</span>`;
+            } else {
+                msgSpan = `<span>${message}</span>`;
+            }
+            entry.innerHTML = iconSpan + msgSpan;
+            simulationLog.appendChild(entry);
+            simulationLog.scrollTop = simulationLog.scrollHeight;
+        }
+        
+        function showResults(result) {
+            resultsCard.className = ``;
+            resultsCard.classList.add(result.risk);
+            resultTitle.textContent = result.title;
+            resultDescription.textContent = result.description;
+            resultsCard.style.display = 'block';
+            setTimeout(() => {
+                resultsCard.classList.add('show');
+            }, 10);
+        }
+        
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // --- Mock Code Snippet Generators ---
+
+        // --- ZAMA FHE SNIPPETS ---
+        function createFHEClientCodeSnippet() {
+            return `<pre><span class="syntax-comment">// Client-side JS (Zama FHE)</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">data</span> = { ... }; <span class="syntax-comment">// Your plaintext data</span>
+<span class="syntax-comment">// 1. Encrypt the data using the public key</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">encryptedData</span> = <span class="syntax-variable">zama</span>.<span class="syntax-function">encrypt</span>(<span class="syntax-variable">data</span>, <span class="syntax-variable">publicKey</span>);
+<span class="syntax-comment">// 2. Send to server</span>
+<span class="syntax-variable">fetch</span>(<span class="syntax-string">"/api/analyze-secure"</span>, {
+  <span class="syntax-variable">method</span>: <span class="syntax-string">"POST"</span>,
+  <span class="syntax-variable">body</span>: <span class="syntax-variable">encryptedData</span>
+});</pre>`;
+        }
+        
+        function createFHEServerCodeSnippet() {
+            return `<pre><span class="syntax-comment"># Server-side Python (Zama FHE)</span>
+<span class="syntax-keyword">import</span> <span class="syntax-variable">concrete.ml</span>
+<span class="syntax-variable">model</span> = <span class="syntax-variable">concrete.ml</span>.<span class="syntax-function">load_model</span>(<span class="syntax-string">"risk_model.zip"</span>)
+<span class="syntax-keyword">def</span> <span class="syntax-function">predict_risk</span>(<span class="syntax-variable">encrypted_request</span>):
+  <span class="syntax-comment"># Run model *directly* on ENCRYPTED data</span>
+  <span class="syntax-variable">encrypted_result</span> = <span class="syntax-variable">model</span>.<span class="syntax-function">run</span>(<span class="syntax-variable">encrypted_request</span>)
+  <span class="syntax-keyword">return</span> <span class="syntax-variable">encrypted_result</span></pre>`;
+        }
+        
+        function createFHEDecryptCodeSnippet() {
+            return `<pre><span class="syntax-comment">// Client-side JS (Zama FHE)</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">encryptedResult</span> = <span class="syntax-keyword">await</span> <span class="syntax-variable">response</span>.<span class="syntax-function">text</span>();
+<span class="syntax-comment">// Decrypt locally with the *private* key</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">finalResult</span> = <span class="syntax-variable">zama</span>.<span class="syntax-function">decrypt</span>(
+  <span class="syntax-variable">encryptedResult</span>,
+  <span class="syntax-variable">privateKey</span>
+);
+<span class="syntax-function">showResults</span>(<span class="syntax-variable">finalResult</span>);</I> <span class="syntax-comment">// "high"</span></pre>`;
+        }
+
+        // --- TRADITIONAL SNIPPETS ---
+        function createTraditionalClientCodeSnippet() {
+            return `<pre><span class="syntax-comment">// Client-side JS (Traditional)</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">data</span> = { ... }; <span class="syntax-comment">// Your plaintext data</span>
+<span class="syntax-comment">// 1. Send PLAINTEXT data to server</span>
+<span class="syntax-variable">fetch</span>(<span class="syntax-string">"/api/analyze-traditional"</span>, {
+  <span class="syntax-variable">method</span>: <span class="syntax-string">"POST"</span>,
+  <span class="syntax-variable">headers</span>: { <span class="syntax-string">'Content-Type'</span>: <span class="syntax-string">'application/json'</span> },
+  <span class="syntax-variable">body</span>: <span class="syntax-variable">JSON</span>.<span class="syntax-function">stringify</span>(<span class="syntax-variable">data</span>)
+});</pre>`;
+        }
+        
+        function createTraditionalServerCodeSnippet(plainDataString) {
+            return `<pre><span class="syntax-comment"># Server-side Python (Traditional)</span>
+<span class="syntax-variable">model</span> = <span class="syntax-function">load_model</span>(<span class="syntax-string">"risk_model.pkl"</span>)
+<span class="syntax-keyword">def</span> <span class="syntax-function">predict_risk</span>(<span class="syntax-variable">request</span>):
+  <span class="syntax-comment"># 1. Server receives PLAINTEXT data</span>
+  <span class="syntax-variable">data</span> = <span class="syntax-variable">request</span>.<span class="syntax-function">json</span>()
+  <span class="syntax-comment"># 2. ⚠️ PRIVACY LEAK: Data is logged!</span>
+  <span class="syntax-keyword">print</span>(<span class="syntax-string">f"Analyzing user: {data}"</span>)
+  <span class="syntax-comment"># 3. Run model on plaintext data</span>
+  <span class="syntax-variable">result</span> = <span class="syntax-variable">model</span>.<span class="syntax-function">predict</span>(<span class="syntax-variable">data</span>)
+  <span class="syntax-keyword">return</span> <span class="syntax-variable">result</span> <span class="syntax-comment"># "high"</span></pre>`;
+        }
+
+    </script>
+</body>
+</html>
